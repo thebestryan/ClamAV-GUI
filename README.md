@@ -1,73 +1,37 @@
-# React + TypeScript + Vite
+# ClamAV GUI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A modern desktop front-end for [ClamAV](https://www.clamav.net/) on Windows, built with
+Electron, React, and TypeScript.
 
-Currently, two official plugins are available:
+![status](https://img.shields.io/badge/engine-ClamAV%201.5.x-3fd8c2)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## React Compiler
+- **Scan** any file or folder — pick it, or drop it straight onto the sonar
+- **Live progress** with file counts, detections pinging on the sonar, and the raw engine log
+- **Quarantine** detected files into an app-controlled folder with one click
+- **Update** virus definitions with freshclam, streamed into the app
+- **History** of every scan, with detections preserved
+- **Auto-detection** of a sibling `clamav-*` folder — portable-friendly, no install required
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting started
 
-## Expanding the ESLint configuration
+The app looks for `clamscan.exe` in the folder set in Settings, or auto-detects a
+sibling folder whose name contains `clamav` (e.g. `..\clamav-1.5.1.win.x64`). The
+ClamAV folder needs a `database` subfolder with definitions (`main.cvd`, `daily.cvd`,
+`bytecode.cvd`) — run **Update** inside the app to fetch them.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```powershell
+npm install
+npm run dev        # develop with hot reload
+npm run build      # type-check + production build
+npm run package    # build a Windows installer (electron-builder)
+npm run e2e        # build, then drive the real app end-to-end
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Notes
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- Scanning uses `clamscan.exe` directly, so the virus database is loaded at the start
+  of every scan (about 10–15 seconds before the first file is scanned).
+- Quarantined files are renamed with a `.quarantined` suffix and moved to the app's
+  data folder so they cannot be executed in place.

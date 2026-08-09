@@ -3,21 +3,41 @@ import react from '@vitejs/plugin-react'
 import electron from 'vite-plugin-electron'
 import renderer from 'vite-plugin-electron-renderer'
 
-// https://vite.dev/config/
+// Both Electron entries are emitted as CommonJS: Electron's 'electron' module is
+// CJS (named ESM imports from it fail at runtime), and sandboxed preload scripts
+// must be CJS.
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     electron([
       {
-        // Main-Process entry file of the Electron App.
         entry: 'electron/main.ts',
+        vite: {
+          build: {
+            lib: {
+              entry: 'electron/main.ts',
+              formats: ['cjs'],
+              fileName: () => 'main.cjs',
+            },
+          },
+        },
       },
       {
         entry: 'electron/preload.ts',
         onstart(options) {
-          // Notify the Renderer-Process to reload the page when the Preload-Scripts build is complete, 
-          // instead of restarting the entire Electron App.
+          // Reload the renderer when the preload build finishes instead of
+          // restarting the whole Electron app.
           options.reload()
+        },
+        vite: {
+          build: {
+            lib: {
+              entry: 'electron/preload.ts',
+              formats: ['cjs'],
+              fileName: () => 'preload.cjs',
+            },
+          },
         },
       },
     ]),
