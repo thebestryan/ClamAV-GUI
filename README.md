@@ -14,6 +14,14 @@ Electron, React, and TypeScript.
 - **History** of every scan, with detections preserved
 - **Auto-detection** of a sibling `clamav-*` folder — portable-friendly, no install required
 
+## Download
+
+Grab the one-click installer from the [latest release](https://github.com/thebestryan/ClamAV-GUI/releases/latest) —
+double-click `ClamAV.GUI.Setup.exe`, and the app installs silently, adds a desktop
+shortcut, and opens itself. ClamAV and virus definitions are bundled; nothing else
+to install. While this repo is private, downloading requires being signed in to a
+GitHub account with access.
+
 ## Getting started
 
 The app looks for `clamscan.exe` in the folder set in Settings, or auto-detects a
