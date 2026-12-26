@@ -6,6 +6,7 @@
 
 import { _electron as electron } from 'playwright-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 
@@ -65,10 +66,17 @@ await page.click('.verdict .btn.primary') // New scan
 await page.waitForSelector('.scan-idle')
 await page.evaluate(() => window.clamav.startScan('R:\\__simulate_infected__'))
 await page.waitForSelector('.sonar-blip', { timeout: 15000 })
+await page.click('button:has-text("Pause scan")')
+await page.waitForSelector('button:has-text("Resume scan")', { timeout: 5000 })
+check('pause stops scan and shows resume button', true)
+const trojanBlips = await page.locator('.sonar-blip[data-threat-kind="trojan"]').count()
+const wormBlips = await page.locator('.sonar-blip[data-threat-kind="worm"]').count()
+check('trojan & worm radar blips rendered', trojanBlips === 1 && wormBlips === 1, `trojan=${trojanBlips}, worm=${wormBlips}`)
 await shot('4-scanning-threats.png')
+await page.click('button:has-text("Resume scan")')
 await page.waitForSelector('.scan-results', { timeout: 30000 })
 const infectedRows = await page.locator('.infected-row').count()
-check('infected results listed', infectedRows === 2, `${infectedRows} rows`)
+check('infected results listed', infectedRows === 3, `${infectedRows} rows`)
 check(
   'threat verdict shown',
   (await page.textContent('.verdict-title')) === 'Threats detected',
@@ -91,6 +99,9 @@ await page.click('.rail-item:has-text("Settings")')
 await page.waitForSelector('.settings-view')
 const engineFact = await page.textContent('.engine-fact')
 check('settings shows detected install', /clamav/i.test(engineFact ?? ''), engineFact?.trim())
+const expectedMaxThreads = Math.max(1, os.cpus().length - 4)
+const settingsSliderMax = await page.getAttribute('#scan-threads-setting', 'max')
+check('thread setting max is cpu - 4', Number(settingsSliderMax) === expectedMaxThreads, `max=${settingsSliderMax}`)
 await shot('8-settings.png')
 
 await app.close()

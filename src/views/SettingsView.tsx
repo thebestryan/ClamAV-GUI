@@ -4,12 +4,17 @@ import { FolderIcon } from '../components/Icons'
 
 interface SettingsViewProps {
   status: ClamStatus | null
+  scanThreads: number
+  onChangeThreads: (threads: number) => void
   onStatusChanged: () => void
 }
 
-export function SettingsView({ status, onStatusChanged }: SettingsViewProps) {
+export function SettingsView({ status, scanThreads, onChangeThreads, onStatusChanged }: SettingsViewProps) {
   const [dir, setDir] = useState('')
   const [saved, setSaved] = useState(false)
+  const cpuThreads = status?.cpuThreads ?? 1
+  const maxThreads = status?.maxScanThreads ?? 1
+  const multiAvailable = (status?.supportsMultithread ?? false) && maxThreads > 1
 
   useEffect(() => {
     void window.clamav.getSettings().then((s) => setDir(s.clamavDir ?? ''))
@@ -68,6 +73,54 @@ export function SettingsView({ status, onStatusChanged }: SettingsViewProps) {
           </button>
         </div>
         {saved && <span className="update-outcome ok">Saved.</span>}
+      </div>
+
+      <div className="setting">
+        <label className="setting-label" htmlFor="scan-threads-setting">
+          Concurrent scan threads
+        </label>
+        <p className="setting-help">
+          Run background scans concurrently without opening extra windows. Up to{' '}
+          <strong>{maxThreads}</strong> {maxThreads === 1 ? 'thread' : 'threads'} available on this
+          machine ({cpuThreads} logical threads minus 4 reserved).
+        </p>
+        <div className="setting-controls thread-setting-controls">
+          <input
+            id="scan-threads-setting"
+            className="thread-slider wide"
+            type="range"
+            min={1}
+            max={maxThreads}
+            value={multiAvailable ? scanThreads : 1}
+            disabled={!multiAvailable}
+            onChange={(e) => onChangeThreads(Number(e.target.value))}
+          />
+          <input
+            className="text-input thread-number-input"
+            type="number"
+            min={1}
+            max={maxThreads}
+            value={multiAvailable ? scanThreads : 1}
+            disabled={!multiAvailable}
+            onChange={(e) => {
+              const v = Number(e.target.value)
+              if (!Number.isNaN(v)) onChangeThreads(v)
+            }}
+            aria-label="Concurrent scan threads"
+          />
+          <span className="thread-setting-cap">max {maxThreads}</span>
+        </div>
+        <p className="setting-help thread-hint">
+          Recommended by drive type (up to your machine’s max):{' '}
+          <strong>NVMe SSD</strong> 16–28 · <strong>SATA SSD</strong> 8–12 ·{' '}
+          <strong>HDD</strong> 2–4 (too many threads can slow down mechanical drives).
+        </p>
+        {status && !status.supportsMultithread && (
+          <p className="setting-help">
+            Multi-threaded scanning requires clamd.exe and clamdscan.exe in the ClamAV folder.
+            Falling back to 1 thread.
+          </p>
+        )}
       </div>
 
       <div className="setting">

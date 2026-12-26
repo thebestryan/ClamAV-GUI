@@ -20,6 +20,9 @@ export default defineConfig({
               formats: ['cjs'],
               fileName: () => 'main.cjs',
             },
+            rollupOptions: {
+              external: ['electron-updater'],
+            },
           },
         },
       },

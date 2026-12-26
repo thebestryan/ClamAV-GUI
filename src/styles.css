@@ -112,12 +112,33 @@ summary:focus-visible {
   text-transform: uppercase;
 }
 
+.titlebar-update-pill {
+  -webkit-app-region: no-drag;
+  margin-left: auto;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #05201c;
+  background: var(--teal);
+  transition: background 0.12s;
+}
+
+.titlebar-update-pill:hover {
+  background: #5ce4d0;
+}
+
 .pulse-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--teal);
   animation: pulse 1.6s ease-in-out infinite;
+}
+
+.pulse-dot.paused {
+  background: var(--amber);
+  animation: none;
 }
 
 @keyframes pulse {
@@ -381,9 +402,11 @@ summary:focus-visible {
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
-    rgba(63, 216, 194, 0.4),
-    rgba(63, 216, 194, 0.08) 70deg,
-    transparent 110deg
+    transparent 245deg,
+    rgba(63, 216, 194, 0.06) 280deg,
+    rgba(63, 216, 194, 0.28) 354deg,
+    rgba(63, 216, 194, 0.65) 359deg,
+    rgba(63, 216, 194, 0.85) 360deg
   );
   animation: sweep 4.2s linear infinite;
 }
@@ -442,8 +465,31 @@ summary:focus-visible {
 }
 
 .sonar-blip {
-  fill: var(--amber);
   animation: blip 1.8s ease-out infinite;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.sonar-blip-halo {
+  fill: rgba(255, 180, 84, 0.18);
+  stroke: rgba(255, 180, 84, 0.45);
+  stroke-width: 1;
+}
+
+.sonar-blip-icon {
+  fill: var(--amber);
+}
+
+.sonar-blip-stroke {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sonar-blip-cutout {
+  fill: var(--abyss);
 }
 
 @keyframes blip {
@@ -468,6 +514,7 @@ summary:focus-visible {
   gap: 4px;
   text-align: center;
   padding: 60px;
+  pointer-events: none;
 }
 
 .sonar-count {
@@ -533,6 +580,88 @@ summary:focus-visible {
   gap: 12px;
 }
 
+.selected-target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 560px;
+  padding: 8px 10px 8px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-strong);
+  background: rgba(13, 36, 49, 0.65);
+}
+
+.selected-target-path {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.selected-target-clear {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--dim);
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: background 0.12s, color 0.12s;
+}
+
+.selected-target-clear:hover {
+  background: rgba(126, 188, 205, 0.14);
+  color: var(--text);
+}
+
+.thread-slider {
+  accent-color: var(--teal);
+  width: 140px;
+  cursor: pointer;
+}
+
+.thread-slider:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.thread-slider.wide {
+  flex: 1;
+  max-width: 320px;
+}
+
+.thread-setting-controls {
+  align-items: center;
+  gap: 12px;
+}
+
+.text-input.thread-number-input {
+  flex: 0 0 76px;
+  width: 76px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.thread-setting-cap {
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+.thread-hint {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.thread-hint strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
 /* ---------- scan: running ---------- */
 
 .scan-running {
@@ -571,6 +700,11 @@ summary:focus-visible {
 .running-side .target-path {
   max-width: 100%;
   font-size: 14px;
+}
+
+.running-actions {
+  display: flex;
+  gap: 10px;
 }
 
 .scan-running .log-console {
@@ -727,6 +861,39 @@ summary:focus-visible {
   max-height: 320px;
   min-height: 88px;
   user-select: text;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(126, 188, 205, 0.24) transparent;
+}
+
+.log-console::-webkit-scrollbar,
+.view::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.log-console::-webkit-scrollbar-track,
+.view::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.log-console::-webkit-scrollbar-thumb,
+.view::-webkit-scrollbar-thumb {
+  background: rgba(126, 188, 205, 0.22);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.log-console::-webkit-scrollbar-thumb:hover,
+.view::-webkit-scrollbar-thumb:hover {
+  background: rgba(63, 216, 194, 0.45);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.log-console::-webkit-scrollbar-corner,
+.view::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .log-line {
@@ -788,6 +955,17 @@ summary:focus-visible {
 
 .update-outcome.bad {
   color: var(--coral);
+}
+
+.update-outcome.dim {
+  color: var(--dim);
+}
+
+.app-update-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
 .update-view .log-console {

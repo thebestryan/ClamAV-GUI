@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import type { ClamStatus } from '../shared/types'
-import type { LogLine } from '../App'
+import type { AppUpdateStatus, ClamStatus } from '../shared/types'
+import type { DefsUpdateState } from '../App'
 import { LogConsole } from '../components/LogConsole'
 import { RefreshIcon } from '../components/Icons'
 
 interface UpdateViewProps {
   status: ClamStatus | null
-  onStatusChanged: () => void
+  defsUpdate: DefsUpdateState
+  appUpdate: AppUpdateStatus | null
 }
 
 function formatDate(iso: string | null): string {
@@ -14,39 +14,41 @@ function formatDate(iso: string | null): string {
   return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
-export function UpdateView({ status, onStatusChanged }: UpdateViewProps) {
-  const [running, setRunning] = useState(false)
-  const [outcome, setOutcome] = useState<'ok' | 'failed' | null>(null)
-  const [log, setLog] = useState<LogLine[]>([])
-  const nextId = useRef(0)
-
-  useEffect(() => {
-    return window.clamav.onUpdateEvent((event) => {
-      if (event.type === 'started') {
-        setRunning(true)
-        setOutcome(null)
-        setLog([])
-      } else if (event.type === 'log') {
-        setLog((prev) => {
-          const entry = { id: nextId.current++, line: event.line, kind: event.kind }
-          // freshclam redraws its download bar with \r; collapse consecutive
-          // progress frames into a single updating line.
-          const isProgress = /^(Time:|Downloading)/.test(event.line)
-          const last = prev[prev.length - 1]
-          if (isProgress && last && /^(Time:|Downloading)/.test(last.line)) {
-            return [...prev.slice(0, -1), entry]
-          }
-          return [...prev.slice(-499), entry]
-        })
-      } else if (event.type === 'done') {
-        setRunning(false)
-        setOutcome(event.ok ? 'ok' : 'failed')
-        onStatusChanged()
+function describeAppUpdate(appUpdate: AppUpdateStatus | null): { text: string; tone: 'dim' | 'ok' | 'bad' } {
+  if (!appUpdate) return { text: 'Checking version…', tone: 'dim' }
+  switch (appUpdate.stage) {
+    case 'idle':
+      return { text: 'Checks GitHub Releases automatically when the app opens.', tone: 'dim' }
+    case 'unsupported':
+      return { text: appUpdate.reason, tone: 'dim' }
+    case 'checking':
+      return { text: 'Checking GitHub Releases for a newer version…', tone: 'dim' }
+    case 'up-to-date':
+      return { text: `You’re running the latest version (v${appUpdate.currentVersion}).`, tone: 'ok' }
+    case 'available':
+      return { text: `Update v${appUpdate.version} found — starting download…`, tone: 'ok' }
+    case 'downloading':
+      return {
+        text: `Downloading update${appUpdate.version ? ` v${appUpdate.version}` : ''} (${appUpdate.percent}%)…`,
+        tone: 'ok',
       }
-    })
-  }, [onStatusChanged])
+    case 'downloaded':
+      return {
+        text: `Update v${appUpdate.version} is ready. Restart now or let it install automatically when you close the app.`,
+        tone: 'ok',
+      }
+    case 'error':
+      return { text: `Update check failed: ${appUpdate.message}`, tone: 'bad' }
+  }
+}
 
+export function UpdateView({ status, defsUpdate, appUpdate }: UpdateViewProps) {
+  const { running, outcome, log } = defsUpdate
   const age = status?.defsAgeDays
+  const appDesc = describeAppUpdate(appUpdate)
+  const appBusy = appUpdate?.stage === 'checking' || appUpdate?.stage === 'downloading' || appUpdate?.stage === 'available'
+  const appUnsupported = appUpdate?.stage === 'unsupported'
+
   return (
     <div className="update-view">
       <span className="eyebrow">Virus definitions</span>
@@ -66,17 +68,42 @@ export function UpdateView({ status, onStatusChanged }: UpdateViewProps) {
           </div>
         </div>
         <p className="update-hint">
-          Updates download from database.clamav.net with freshclam. A full refresh after a long gap can
-          take several minutes.
+          Checked automatically on startup via database.clamav.net (freshclam), or update manually
+          anytime.
         </p>
         <button className="btn primary" disabled={running} onClick={() => void window.clamav.startUpdate()}>
           <RefreshIcon /> {running ? 'Updating…' : 'Update definitions'}
         </button>
-        {outcome === 'ok' && <span className="update-outcome ok">Definitions updated.</span>}
+        {outcome === 'ok' && <span className="update-outcome ok">Definitions are up to date.</span>}
         {outcome === 'failed' && (
           <span className="update-outcome bad">Update failed — see the log below.</span>
         )}
       </div>
+
+      <span className="eyebrow">Application update</span>
+      <div className="update-card app-update-card">
+        <div className="app-update-row">
+          <div className="stat">
+            <span className="stat-value">v{appUpdate?.currentVersion ?? '—'}</span>
+            <span className="stat-label">installed version</span>
+          </div>
+          {appUpdate?.stage === 'downloaded' ? (
+            <button className="btn primary" onClick={() => void window.clamav.installAppUpdate()}>
+              <RefreshIcon /> Restart &amp; install v{appUpdate.version}
+            </button>
+          ) : (
+            <button
+              className="btn"
+              disabled={appBusy || appUnsupported}
+              onClick={() => void window.clamav.checkForAppUpdate()}
+            >
+              <RefreshIcon /> {appBusy ? 'Checking…' : 'Check for app updates'}
+            </button>
+          )}
+        </div>
+        <span className={`update-outcome ${appDesc.tone}`}>{appDesc.text}</span>
+      </div>
+
       <LogConsole lines={log} />
     </div>
   )

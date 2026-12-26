@@ -10,7 +10,11 @@ import { AlertIcon, FileIcon, FolderIcon, LocateIcon, ShieldIcon } from '../comp
 interface ScanViewProps {
   scan: ScanState
   status: ClamStatus | null
+  selectedTarget: string | null
+  onSelectTarget: (target: string | null) => void
   onStart: (target: string) => void
+  onPause: () => void
+  onResume: () => void
   onCancel: () => void
   onReset: () => void
   onQuarantined: (path: string) => void
@@ -30,13 +34,13 @@ export function ScanView(props: ScanViewProps) {
   return <Idle {...props} />
 }
 
-function Idle({ status, onStart, onGoUpdate }: ScanViewProps) {
+function Idle({ status, selectedTarget, onSelectTarget, onStart, onGoUpdate }: ScanViewProps) {
   const [dragging, setDragging] = useState(false)
   const ready = status?.valid ?? false
 
   const pick = async (kind: 'file' | 'folder') => {
     const target = await window.clamav.pickTarget(kind)
-    if (target) onStart(target)
+    if (target) onSelectTarget(target)
   }
 
   const onDrop = (e: DragEvent) => {
@@ -45,7 +49,7 @@ function Idle({ status, onStart, onGoUpdate }: ScanViewProps) {
     const file = e.dataTransfer.files[0]
     if (!file) return
     const path = window.clamav.pathForFile(file)
-    if (path) onStart(path)
+    if (path) onSelectTarget(path)
   }
 
   return (
@@ -59,17 +63,50 @@ function Idle({ status, onStart, onGoUpdate }: ScanViewProps) {
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <Sonar mode="idle" progress={null} blips={0}>
-          <span className="sonar-idle-title">Drop anything here</span>
-          <span className="sonar-idle-sub">file or folder</span>
+        <Sonar mode="idle" progress={null}>
+          {selectedTarget ? (
+            <>
+              <span className="sonar-idle-title">Ready to scan</span>
+              <span className="sonar-idle-sub">click start below</span>
+            </>
+          ) : (
+            <>
+              <span className="sonar-idle-title">Drop anything here</span>
+              <span className="sonar-idle-sub">file or folder</span>
+            </>
+          )}
         </Sonar>
       </div>
+      {selectedTarget && (
+        <div className="selected-target">
+          <span className="selected-target-path" title={selectedTarget}>
+            {truncatePath(selectedTarget, 64)}
+          </span>
+          <button
+            className="selected-target-clear"
+            onClick={() => onSelectTarget(null)}
+            title="Clear selection"
+            aria-label="Clear selection"
+          >
+            ×
+          </button>
+        </div>
+      )}
       <div className="idle-actions">
-        <button className="btn primary" disabled={!ready} onClick={() => void pick('folder')}>
-          <FolderIcon /> Scan a folder
+        {selectedTarget && (
+          <button className="btn primary" disabled={!ready} onClick={() => onStart(selectedTarget)}>
+            Start scan
+          </button>
+        )}
+        <button
+          className={selectedTarget ? 'btn' : 'btn primary'}
+          disabled={!ready}
+          onClick={() => void pick('folder')}
+        >
+          <FolderIcon /> {selectedTarget ? 'Change folder' : 'Scan a folder'}
         </button>
         <button className="btn" disabled={!ready} onClick={() => void pick('file')}>
-          <FileIcon /> Scan a file
+          <FileIcon /> {selectedTarget ? 'Change file' : 'Scan a file'}
         </button>
       </div>
       {status && !status.valid && (
@@ -90,19 +127,23 @@ function Idle({ status, onStart, onGoUpdate }: ScanViewProps) {
   )
 }
 
-function Running({ scan, onCancel }: ScanViewProps) {
-  const progress = scan.phase === 'loading' || scan.total === 0 ? null : scan.scanned / scan.total
+function Running({ scan, onPause, onResume, onCancel }: ScanViewProps) {
+  const progress = scan.total === 0 || (scan.phase === 'loading' && !scan.paused && scan.scanned === 0)
+    ? null
+    : scan.scanned / scan.total
+  const sonarMode = scan.paused ? 'paused' : scan.phase === 'loading' ? 'loading' : 'scanning'
   return (
     <div className="scan-running">
       <div className="running-grid">
-        <Sonar
-          mode={scan.phase === 'loading' ? 'loading' : 'scanning'}
-          progress={progress}
-          blips={scan.infected.length}
-        >
-          {scan.phase === 'loading' ? (
+        <Sonar mode={sonarMode} progress={progress} threats={scan.infected}>
+          {scan.paused ? (
             <>
-              <span className="sonar-count-label">preparing</span>
+              <span className="sonar-count">{scan.scanned.toLocaleString()}</span>
+              <span className="sonar-count-label">paused</span>
+            </>
+          ) : scan.phase === 'loading' ? (
+            <>
+              <span className="sonar-count-label">{scan.scanned > 0 ? 'resuming' : 'preparing'}</span>
               <span className="sonar-loading-text">Loading virus database…</span>
             </>
           ) : (
@@ -113,7 +154,9 @@ function Running({ scan, onCancel }: ScanViewProps) {
           )}
         </Sonar>
         <div className="running-side">
-          <span className="eyebrow">Scanning</span>
+          <span className="eyebrow">
+            {scan.paused ? 'Paused' : 'Scanning'} · {scan.threads} {scan.threads === 1 ? 'thread' : 'threads'}
+          </span>
           <span className="target-path" title={scan.target}>
             {truncatePath(scan.target)}
           </span>
@@ -130,11 +173,26 @@ function Running({ scan, onCancel }: ScanViewProps) {
             </div>
           </div>
           <span className="current-file" title={scan.currentFile}>
-            {scan.phase === 'loading' ? ' ' : truncatePath(scan.currentFile, 72)}
+            {scan.paused
+              ? 'Paused — click Resume scan to continue where you left off.'
+              : scan.phase === 'loading'
+                ? ' '
+                : truncatePath(scan.currentFile, 72)}
           </span>
-          <button className="btn danger-outline" onClick={onCancel}>
-            Stop scan
-          </button>
+          <div className="running-actions">
+            {scan.paused ? (
+              <button className="btn primary" onClick={onResume}>
+                Resume scan
+              </button>
+            ) : (
+              <button className="btn" onClick={onPause}>
+                Pause scan
+              </button>
+            )}
+            <button className="btn danger-outline" onClick={onCancel}>
+              Stop scan
+            </button>
+          </div>
         </div>
       </div>
       <LogConsole lines={scan.log} />

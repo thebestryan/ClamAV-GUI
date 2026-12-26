@@ -1,9 +1,13 @@
 {
   "name": "clamav-gui",
   "description": "A modern desktop GUI for ClamAV",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "author": "Ryan Santos",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thebestryan/ClamAV-GUI.git"
+  },
   "type": "module",
   "main": "dist-electron/main.cjs",
   "scripts": {
@@ -17,6 +21,7 @@
   },
   "dependencies": {
     "@fontsource/space-grotesk": "^5.2.10",
+    "electron-updater": "^6.8.11",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
@@ -44,7 +49,9 @@
     "productName": "ClamAV GUI",
     "files": [
       "dist/**/*",
-      "dist-electron/**/*"
+      "dist-electron/**/*",
+      "assets/icon.ico",
+      "assets/icon.png"
     ],
     "extraResources": [
       {
@@ -62,14 +69,23 @@
         ]
       }
     ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "thebestryan",
+        "repo": "ClamAV-GUI"
+      }
+    ],
     "directories": {
       "buildResources": "assets",
       "output": "release"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/icon.ico"
     },
     "nsis": {
+      "artifactName": "ClamAV.GUI.Setup.${version}.${ext}",
       "oneClick": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
